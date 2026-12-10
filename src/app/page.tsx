@@ -1,60 +1,112 @@
+"use client";
+import { useState, useEffect } from "react";
+import { MotionConfig } from "motion/react";
 import { PROMO } from "@/lib/promo";
-import { whatsappLink } from "@/lib/whatsapp";
-import { PresentationCard } from "@/components/PresentationCard";
+import { parsePrice, type OrderItem } from "@/lib/whatsapp";
+import { Navbar } from "@/components/Navbar";
+import { HeroStage } from "@/components/HeroStage";
+import { PurityMarquee } from "@/components/PurityMarquee";
+import { PuritySection } from "@/components/PuritySection";
+import { UsageGuideSection } from "@/components/UsageGuideSection";
+import { CommercialFooter } from "@/components/CommercialFooter";
+import { OrderDock } from "@/components/OrderDock";
 
 export default function Home() {
+  const [selectedSlide, setSelectedSlide] = useState(1); // Default highlight: 1 Litro ("Más elegido")
+  const [order, setOrder] = useState<Record<string, number>>({});
+  const [dockExpanded, setDockExpanded] = useState(false);
+  const [rate, setRate] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/rate")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        const r = Number(data?.rate);
+        if (Number.isFinite(r) && r > 0) setRate(r);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function add(id: string) {
+    setOrder((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
+  }
+
+  function remove(id: string) {
+    setOrder((prev) => {
+      const next = { ...prev };
+      if (next[id] > 1) next[id]--;
+      else delete next[id];
+      return next;
+    });
+  }
+
+  function clear() {
+    setOrder({});
+    setDockExpanded(false);
+  }
+
+  const items: OrderItem[] = Object.entries(order)
+    .map(([id, qty]) => {
+      const p = PROMO.presentations.find((x) => x.id === id);
+      if (!p) return null;
+      return { label: p.label, price: p.price, qty };
+    })
+    .filter((i): i is OrderItem => Boolean(i));
+
+  const totalQty = items.reduce((s, i) => s + i.qty, 0);
+  const total = items.reduce((s, i) => s + parsePrice(i.price) * i.qty, 0);
+
   return (
-    <main className="min-h-screen bg-gray-50 text-gray-900">
-      <header className="bg-white text-center px-4 py-8">
-        <p className="text-xs uppercase tracking-widest text-amber-700 font-bold">{PROMO.brand}</p>
-        <h1 className="text-3xl font-bold mt-2">{PROMO.product}</h1>
-        <p className="text-sm text-gray-500 mt-2">{PROMO.attributes.join(" · ")}</p>
-        <img src="/hero.jpg" alt="Manteca Virgen Cochilover" className="w-full max-w-sm mx-auto mt-4 rounded-xl" />
-        <p className="text-xs text-gray-500 mt-3">Disponible en tonos claro y dorado. Consulta disponibilidad al pedir.</p>
-        <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="block w-full max-w-sm mx-auto mt-4 py-3 rounded-xl bg-green-500 text-white font-semibold">
-          Pedir por WhatsApp
-        </a>
-      </header>
+    <MotionConfig reducedMotion="user">
+      <div className="grain-overlay relative min-h-screen bg-[#0c0d0f] text-[#f5efe6]">
+        <Navbar
+          totalQty={totalQty}
+          onOpenDock={() => setDockExpanded((v) => !v)}
+        />
 
-      <section className="px-4 py-8 max-w-3xl mx-auto">
-        <h2 className="text-xl font-bold text-center mb-4">Presentaciones y precios</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {PROMO.presentations.map((p) => (
-            <PresentationCard key={p.id} pres={p} />
-          ))}
-        </div>
-      </section>
+        <main>
+          <HeroStage
+            selectedIdx={selectedSlide}
+            setSelectedIdx={setSelectedSlide}
+            order={order}
+            onAdd={add}
+            onRemove={remove}
+            rate={rate}
+          />
 
-      <section className="px-4 py-8 max-w-3xl mx-auto">
-        <h2 className="text-xl font-bold text-center mb-4">¿Por qué elegir Manteca Virgen Cochilover?</h2>
-        <ul className="grid gap-3">
-          {PROMO.attributes.map((a) => (
-            <li key={a} className="bg-white rounded-xl p-4">
-              <strong>{a}</strong>
-              <span className="block text-sm text-gray-500">Calidad garantizada.</span>
-            </li>
-          ))}
-        </ul>
-        <h3 className="text-lg font-semibold mt-6 mb-2">¿Cómo pedir?</h3>
-        <ol className="list-decimal pl-5 space-y-1 text-sm">
-          <li>Elige la presentación.</li>
-          <li>Indica la cantidad.</li>
-          <li>Toca &quot;Pedir por WhatsApp&quot;.</li>
-          <li>Te confirmamos y coordinamos entrega.</li>
-        </ol>
-      </section>
+          <PurityMarquee />
 
-      <section className="px-4 py-8 text-center bg-white">
-        <h2 className="text-xl font-bold mb-2">¿Listo para pedir?</h2>
-        <p className="text-sm text-gray-500 mb-4">Contáctanos y te atendemos al instante.</p>
-        <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="inline-block px-6 py-3 rounded-xl bg-green-500 text-white font-semibold">
-          Consultar por WhatsApp
-        </a>
-      </section>
+          <PuritySection />
 
-      <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="fixed bottom-4 right-4 w-14 h-14 rounded-full bg-green-500 text-white flex items-center justify-center font-bold shadow-lg z-10">
-        WA
-      </a>
-    </main>
+          <UsageGuideSection
+            selectedIdx={selectedSlide}
+            onSelectSize={setSelectedSlide}
+            order={order}
+            onAdd={add}
+            onRemove={remove}
+          />
+        </main>
+
+        <CommercialFooter />
+
+        <OrderDock
+          order={order}
+          items={items}
+          total={total}
+          totalQty={totalQty}
+          expanded={dockExpanded}
+          setExpanded={setDockExpanded}
+          onAdd={add}
+          onRemove={remove}
+          onClear={clear}
+          rate={rate}
+        />
+      </div>
+    </MotionConfig>
   );
 }
