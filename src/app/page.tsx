@@ -16,6 +16,7 @@ export default function Home() {
   const [order, setOrder] = useState<Record<string, number>>({});
   const [dockExpanded, setDockExpanded] = useState(false);
   const [rate, setRate] = useState<number | null>(null);
+  const [rateDate, setRateDate] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -24,7 +25,10 @@ export default function Home() {
       .then((data) => {
         if (cancelled) return;
         const r = Number(data?.rate);
-        if (Number.isFinite(r) && r > 0) setRate(r);
+        if (Number.isFinite(r) && r > 0) {
+          setRate(r);
+          setRateDate(typeof data?.date === "string" ? data.date : null);
+        }
       })
       .catch(() => {});
     return () => {
@@ -92,7 +96,7 @@ export default function Home() {
           />
         </main>
 
-        <CommercialFooter />
+        <CommercialFooter rate={rate} rateDate={rateDate} />
 
         <OrderDock
           order={order}

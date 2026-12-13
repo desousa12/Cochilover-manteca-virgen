@@ -41,3 +41,21 @@ body {
   -webkit-mask-image: radial-gradient(ellipse 78% 82% at 50% 50%, #000 58%, transparent 100%);
   mask-image: radial-gradient(ellipse 78% 82% at 50% 50%, #000 58%, transparent 100%);
 }
+
+.purity-marquee-track {
+  animation: purity-marquee-scroll 36s linear infinite;
+}
+
+@keyframes purity-marquee-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .purity-marquee-track {
+    animation: none;
+    justify-content: center;
+    width: 100%;
+  }
+}

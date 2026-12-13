@@ -36,6 +36,8 @@ export function HeroStage({
   const startX = useRef<number | null>(null);
   const current = PROMO.presentations[selectedIdx];
   const qty = order[current.id] || 0;
+  const currentPriceBs = formatBs(current.priceValue, rate);
+  const currentSubtotalBs = formatBs(current.priceValue * qty, rate);
 
   function onTouchStart(e: React.TouchEvent) {
     startX.current = e.touches[0].clientX;
@@ -189,13 +191,13 @@ export function HeroStage({
               </div>
 
               <div className="text-right">
-                <AnimatePresence mode="popLayout">
+                <AnimatePresence mode="wait" initial={false}>
                   <motion.div
-                    key={current.id + "-price"}
+                    key={`${current.id}-${rate ?? "usd"}-price`}
                     initial={{ opacity: 0, y: 10, scale: 0.92 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -10, scale: 0.92 }}
-                    transition={{ type: "spring", stiffness: 320, damping: 24 }}
+                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                     className="font-display text-4xl font-bold tracking-tight text-[#f5efe6]"
                   >
                     {current.price}
@@ -204,11 +206,20 @@ export function HeroStage({
                 <span className="font-mono text-[10px] uppercase tracking-wider text-[#e4aa3c]">
                   Ref. BCV
                 </span>
-                {formatBs(current.priceValue, rate) && (
-                  <span className="block font-mono text-[10px] text-[#a19b91]">
-                    {formatBs(current.priceValue, rate)}
-                  </span>
-                )}
+                <AnimatePresence mode="wait" initial={false}>
+                  {currentPriceBs && (
+                    <motion.span
+                      key={`${current.id}-${rate}-price-bs`}
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.18 }}
+                      className="block font-mono text-[10px] text-[#a19b91]"
+                    >
+                      {currentPriceBs}
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </div>
             </div>
 
@@ -237,12 +248,19 @@ export function HeroStage({
                     <span className="block text-sm font-bold text-[#f5efe6]">
                       {qty} × {current.label}
                     </span>
-                    <span className="block font-mono text-[10px] text-[#e4aa3c]">
-                      ${current.priceValue * qty} subtotal
-                      {formatBs(current.priceValue * qty, rate)
-                        ? ` Â· ${formatBs(current.priceValue * qty, rate)}`
-                        : ""}
-                    </span>
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.span
+                        key={`${current.id}-${qty}-${rate ?? "usd"}-subtotal`}
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.18 }}
+                        className="block font-mono text-[10px] text-[#e4aa3c]"
+                      >
+                        ${current.priceValue * qty} subtotal
+                        {currentSubtotalBs ? ` · ${currentSubtotalBs}` : ""}
+                      </motion.span>
+                    </AnimatePresence>
                   </div>
                   <button
                     type="button"

@@ -1,10 +1,34 @@
 "use client";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, BadgeDollarSign, MapPin } from "lucide-react";
 import { PROMO } from "@/lib/promo";
 import { InstagramIcon } from "@/components/Icons";
 
-export function CommercialFooter() {
+type CommercialFooterProps = {
+  rate: number | null;
+  rateDate: string | null;
+};
+
+function formatBs(usd: number, rate: number): string {
+  return new Intl.NumberFormat("es-VE", {
+    style: "currency",
+    currency: "VES",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(usd * rate);
+}
+
+function formatRateDate(date: string): string {
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return date;
+  return new Intl.DateTimeFormat("es-VE", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(parsed);
+}
+
+export function CommercialFooter({ rate, rateDate }: CommercialFooterProps) {
   return (
     <footer id="caracas" className="relative mx-auto max-w-6xl px-5 pt-10 pb-32 sm:px-6">
       <motion.div
@@ -20,12 +44,39 @@ export function CommercialFooter() {
           </div>
           <div>
             <h3 className="font-display text-lg font-semibold text-[#f5efe6]">
-              {PROMO.rateNote}
+              Tasa BCV
             </h3>
-            <p className="mt-1 text-xs leading-relaxed text-[#a19b91]">
-              Precios transparentes en divisas o su equivalente en bolívares a
-              tasa oficial BCV del día.
-            </p>
+            <AnimatePresence mode="wait" initial={false}>
+              {rate !== null ? (
+                <motion.div
+                  key={`rate-${rate}`}
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -5 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <p className="mt-1 font-mono text-sm font-semibold text-[#e4aa3c]">
+                    1 USD = {formatBs(1, rate)}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-[#a19b91]">
+                    Referencia oficial
+                    {rateDate ? ` · Actualizada ${formatRateDate(rateDate)}` : ""}
+                  </p>
+                </motion.div>
+              ) : (
+                <motion.p
+                  key="rate-unavailable"
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -5 }}
+                  transition={{ duration: 0.2 }}
+                  className="mt-1 text-xs leading-relaxed text-[#a19b91]"
+                >
+                  La tasa no está disponible ahora; mostramos los precios solo
+                  en USD. Confirma el equivalente al coordinar.
+                </motion.p>
+              )}
+            </AnimatePresence>
           </div>
         </div>
 

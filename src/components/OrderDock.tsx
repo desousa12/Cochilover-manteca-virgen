@@ -96,6 +96,7 @@ export function OrderDock({
                 .map((p) => {
                   const qty = order[p.id];
                   const sub = parsePrice(p.price) * qty;
+                  const subtotalBs = formatBs(sub, rate);
                   return (
                     <li
                       key={p.id}
@@ -106,8 +107,19 @@ export function OrderDock({
                           {p.label}
                         </span>
                         <span className="font-mono text-xs text-[#a19b91]">
-                          {p.price} c/u Â· Subtotal ${sub}
-                          {formatBs(sub, rate) ? ` Â· ${formatBs(sub, rate)}` : ""}
+                          {p.price} c/u ·{" "}
+                          <AnimatePresence mode="wait" initial={false}>
+                            <motion.span
+                              key={`${p.id}-${qty}-${rate ?? "usd"}-subtotal`}
+                              initial={{ opacity: 0, y: 3 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -3 }}
+                              transition={{ duration: 0.18 }}
+                            >
+                              Subtotal ${sub}
+                              {subtotalBs ? ` · ${subtotalBs}` : ""}
+                            </motion.span>
+                          </AnimatePresence>
                         </span>
                       </div>
 
@@ -157,14 +169,23 @@ export function OrderDock({
             <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#a19b91]">
               {totalQty} {totalQty === 1 ? "envase" : "envases"}
             </span>
-            <span className="font-display text-base font-bold leading-tight text-[#f5efe6] sm:text-lg">
-              Total ${total}
-              {formatBs(total, rate) ? (
-                <span className="block font-mono text-[10px] font-normal text-[#a19b91]">
-                  {formatBs(total, rate)}
-                </span>
-              ) : null}
-            </span>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={`${total}-${rate ?? "usd"}-total`}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.18 }}
+                className="font-display text-base font-bold leading-tight text-[#f5efe6] sm:text-lg"
+              >
+                Total ${total}
+                {formatBs(total, rate) ? (
+                  <span className="block font-mono text-[10px] font-normal text-[#a19b91]">
+                    {formatBs(total, rate)}
+                  </span>
+                ) : null}
+              </motion.span>
+            </AnimatePresence>
           </div>
           <span
             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-[#e4aa3c] transition-transform ${
